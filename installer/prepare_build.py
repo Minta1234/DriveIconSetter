@@ -24,13 +24,14 @@ def detect_version(raw_version: str | None) -> tuple[str, tuple[int, int, int, i
     if not m and os.path.isfile(MAIN_SCRIPT):
         with open(MAIN_SCRIPT, "r", encoding="utf-8", errors="ignore") as f:
             head = f.read(2048)
-        m = re.search(r"\bv(\d+)\.(\d+)(?:\.(\d+))?", head, re.IGNORECASE)
+        m = re.search(r"\bv(\d+)\.(\d+)(?:\.(\d+))?(?:\.(\d+))?", head, re.IGNORECASE)
 
     if m:
-        major = int(m.group(1))
-        minor = int(m.group(2))
-        patch = int(m.group(3) or 0)
-        build = int(m.group(4) or 0)
+        groups = m.groups()
+        major = int(groups[0])
+        minor = int(groups[1])
+        patch = int(groups[2]) if len(groups) >= 3 and groups[2] else 0
+        build = int(groups[3]) if len(groups) >= 4 and groups[3] else 0
     else:
         major, minor, patch, build = 13, 0, 0, 0
 

@@ -52,6 +52,9 @@ jobs:
           }
 
           python installer/prepare_build.py --version "$rawVer"
+          if ($LASTEXITCODE -ne 0) {
+            throw "prepare_build.py failed with exit code $LASTEXITCODE"
+          }
           $ver = (Get-Content "build_assets/version.txt" -Raw).Trim()
 
           if ("${{ github.ref_type }}" -eq "tag") {
@@ -73,6 +76,7 @@ jobs:
 
           pyinstaller --noconfirm --clean `
             --onefile --windowed --uac-admin `
+            --hidden-import "PIL._tkinter_finder" `
             --name "$portableName" `
             --icon "build_assets/app_icon.ico" `
             --add-data "build_assets/app_icon.ico;." `
@@ -80,6 +84,9 @@ jobs:
             --distpath "release_out" `
             --workpath "build/portable" `
             "DriveIconSetter-V2.py"
+          if ($LASTEXITCODE -ne 0) {
+            throw "PyInstaller portable build failed with exit code $LASTEXITCODE"
+          }
 
           if (-not (Test-Path "release_out/$portableName.exe")) {
             throw "Portable EXE was not created!"
@@ -96,6 +103,7 @@ jobs:
 
           pyinstaller --noconfirm --clean `
             --onedir --windowed --uac-admin `
+            --hidden-import "PIL._tkinter_finder" `
             --name "DriveIconSetter" `
             --icon "build_assets/app_icon.ico" `
             --add-data "build_assets/app_icon.ico;." `
@@ -103,6 +111,9 @@ jobs:
             --distpath "dist" `
             --workpath "build/installed" `
             "DriveIconSetter-V2.py"
+          if ($LASTEXITCODE -ne 0) {
+            throw "PyInstaller installed bundle build failed with exit code $LASTEXITCODE"
+          }
 
           $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
           if (-not (Test-Path $iscc)) {
@@ -144,6 +155,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.meta.outputs.tag_name }}
+          target_commitish: ${{ github.sha }}
           name: "Drive & Folder Icon Setter v${{ steps.meta.outputs.version }}"
           generate_release_notes: true
           body: |
